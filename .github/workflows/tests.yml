@@ -20,7 +20,7 @@ jobs:
       - name: Tools (FFmpeg, numpy, puppeteer)
         run: |
           sudo apt-get update && sudo apt-get install -y ffmpeg
-          python3 -m pip install numpy
+          python3 -m pip install numpy pyyaml
           mkdir -p "$RUNNER_TEMP/pup" && cd "$RUNNER_TEMP/pup" && npm install puppeteer-core
       - name: The explainer's vendor folder
         run: bash Editing-Workflow/explainer/skill/explainer/scripts/dev/vendor.sh "$RUNNER_TEMP/vendor"

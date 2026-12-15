@@ -145,12 +145,15 @@ def mix_bed(voice, music, evs, duration, out, music_db=-22, stems=None):
             return out
         D = "%.3f" % duration
         fmt = "aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo"
-        graph = ["[0:a]%s,atrim=0:%s,asetpts=N/SR/TB,afade=t=in:d=0.3,afade=t=out:st=%.3f:d=1.5,volume=%sdB[m]"
-                 % (fmt, D, max(0.0, duration - 1.5), music_db)]
+        # every input is exactly `duration` long (padded, then trimmed): the mix never ends with the shortest input, which
+        # FFmpeg 8's sidechaincompress did with the voice (the bed stopped at the voice's end, the tail silent)
+        fit = "apad=whole_dur=%s,atrim=0:%s,asetpts=N/SR/TB" % (D, D)
+        graph = ["[0:a]%s,%s,afade=t=in:d=0.3,afade=t=out:st=%.3f:d=1.5,volume=%sdB[m]"
+                 % (fmt, fit, max(0.0, duration - 1.5), music_db)]
         cmd = ["ffmpeg", "-v", "error", "-y", "-stream_loop", "-1", "-i", music, "-i", sfx]
         if voice:
             cmd += ["-i", voice]
-            graph.append("[2:a]%s,apad[k]" % fmt)
+            graph.append("[2:a]%s,%s[k]" % (fmt, fit))
             graph.append("[m][k]sidechaincompress=threshold=0.05:ratio=4:attack=15:release=350[d]")
             last = "d"
         else:
@@ -158,7 +161,8 @@ def mix_bed(voice, music, evs, duration, out, music_db=-22, stems=None):
         if stems:                   # the ducked music alone as well, for the editor hand-off
             graph.append("[%s]asplit=2[%s1][%s2]" % (last, last, last))
             last += "1"
-        graph.append("[%s][1:a]amix=inputs=2:normalize=0:duration=first[o]" % last)
+        graph.append("[1:a]%s,%s[x]" % (fmt, fit))
+        graph.append("[%s][x]amix=inputs=2:normalize=0:duration=first[o]" % last)
         cmd += ["-filter_complex", ";".join(graph), "-map", "[o]", "-t", D, "-ar", "48000", "-ac", "2", "-c:a", "pcm_s16le", out]
         if stems:
             cmd += ["-map", "[%s2]" % last[:-1], "-t", D, "-ar", "48000", "-ac", "2", "-c:a", "pcm_s16le", os.path.join(stems, "music.wav")]
