@@ -147,8 +147,9 @@ class OnThePage(unittest.TestCase):
         from .helpers import run
         r, d = compose(self, with_thread())
         self.assertEqual(r.returncode, 0, r.stdout)
-        if not (os.environ.get("CHROME") or os.path.exists("/opt/pw-browsers/chromium")):
-            self.skipTest("needs Chrome for the probe")
+        from .test_layout import have_browser
+        if not have_browser():                        # node, puppeteer and Chrome, like every other browser check
+            self.skipTest("needs node, puppeteer and Chrome for the probe")
         r = run("layout-check.py", "--index", os.path.join(d, "public", "index.html"), "--no-hf")
         self.assertEqual(r.returncode, 0, r.stdout)
 

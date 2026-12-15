@@ -50,6 +50,14 @@ re-plan the notes to act on.
    a reveal; a new place gets a wipe or a brush, the same idea a fade, a jolt a whip: MOTION.md §3). Lead the eye:
    put the thread or the next scene where the important item will land. **Plan the rhyme:** the last scene echoes
    the hook (its word, its shape, its ground), so the close seams the loop back into the start.
+   **Three film grammars** (PLAYBOOK §E6.13; MOTION.md §3) for the moments that ask for them, never as decoration:
+   `morph` when one thing becomes another (write the "who becomes whom" first: if you cannot, it is not a morph), one
+   colour per concept for the whole reel, and nothing else moving while it holds; `orbit` for a thing and its parts,
+   with a `dive` when the voice goes inside one (its next nodes land at least 1.9 s after the dive's word), and
+   `"transition": "dive"` on a scene that is *inside* the one before; `clippings` when the voice quotes evidence: at most
+   three items, a mark on the word the voice reads (a highlight on the quoted line, a circle round a whole item, an
+   underline), every number sourced, a `print` only from the creator's own photo with its credit. `orbit` reads best
+   in `dark`, `clippings` in `paper`. An orbit that dives needs its own scene, not a stage box.
    **The palette** is the brief's (`"palette"` in the storyboard, colour only, PLAYBOOK §E6.10): keep its rule in what you
    choose (electric-pop: two colours; bold-citrus: the ground steps by itself, so leave `bg` as the planner wrote it).
 3. **The storyboard's shape** (the planner writes it; keep it when you edit):

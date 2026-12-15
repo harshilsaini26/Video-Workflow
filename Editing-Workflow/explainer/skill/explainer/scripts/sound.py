@@ -86,8 +86,9 @@ def make_pad(path):
 def pad_file():
     """The pad, made once per machine and kept in the temp folder."""
     path = os.path.join(tempfile.gettempdir(), "explainer-pad-v%d.wav" % PAD_VERSION)
-    if not os.path.exists(path):
-        tmp = path + ".%d.tmp" % os.getpid()
+    if not os.path.exists(path):          # a unique scratch name per caller (process or thread), then one atomic rename
+        fd, tmp = tempfile.mkstemp(prefix="explainer-pad-", suffix=".tmp", dir=os.path.dirname(path))
+        os.close(fd)
         make_pad(tmp)
         os.replace(tmp, path)
     return path
@@ -128,11 +129,42 @@ def _sfx_track(evs, duration, folder):
     return path
 
 
+OVER = 0.1      # each step renders a little past the end, so rounding never leaves it a sample short (cut_to cuts exactly)
+
+
+def cut_to(path, duration):
+    """Cut a 16-bit WAV to exactly `duration` seconds; fail if it came out shorter (a mix that ended early)."""
+    with wave.open(path) as w:
+        params, n = w.getparams(), int(round(duration * w.getframerate()))
+        if w.getnframes() < n:
+            raise RuntimeError("%s is %.2f s, shorter than the reel's %.2f s: the mix ended early"
+                               % (path, w.getnframes() / float(w.getframerate()), duration))
+        frames = w.readframes(n)
+    with wave.open(path, "wb") as w:
+        w.setparams(params)
+        w.writeframes(frames)
+
+
+def _ffmpeg(inputs, graph, out, duration):
+    """One FFmpeg call with ONE output, `duration` (+OVER) long, then cut to exactly `duration`. FFmpeg 7+ runs each
+    output on its own thread: two outputs from one graph with an input that loops forever let Ubuntu's FFmpeg 8 end one
+    output early and stop the shared input under the other (the bed came out 0.1 to 0.5 s short, at random)."""
+    D = "%.3f" % (duration + OVER)
+    subprocess.run(["ffmpeg", "-v", "error", "-y"] + inputs + ["-filter_complex", graph % {"D": D}, "-map", "[o]", "-t", D,
+                                                                "-ar", "48000", "-ac", "2", "-c:a", "pcm_s16le", out],
+                   check=True, capture_output=True)
+    cut_to(out, duration)
+    return out
+
+
 def mix_bed(voice, music, evs, duration, out, music_db=-22, stems=None):
     """Write the bed to `out` (48 kHz stereo, `duration` long): `music` (a file, or None) looped, faded in and out and
     ducked under `voice` (a file, or None), with the sound effects `evs` on top. Returns `out`. With `stems` (a
     folder), it also writes the two parts the bed is the sum of, for the editor hand-off: music.wav (the ducked music,
-    silence without music) and sfx.wav (the sound effects)."""
+    silence without music) and sfx.wav (the sound effects).
+
+    Two steps, one output each: (1) the music, looped, faded and ducked under the voice, to music.wav; (2) the bed,
+    music.wav plus the sound effects, two finite files of exactly the reel's length."""
     folder = tempfile.mkdtemp(prefix="explainer-bed-")
     try:
         sfx = _sfx_track(evs, duration, folder)
@@ -143,26 +175,19 @@ def mix_bed(voice, music, evs, duration, out, music_db=-22, stems=None):
             if stems:
                 _write(os.path.join(stems, "music.wav"), [0] * int(round(duration * RATE)))
             return out
-        D = "%.3f" % duration
         fmt = "aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo"
-        graph = ["[0:a]%s,atrim=0:%s,asetpts=N/SR/TB,afade=t=in:d=0.3,afade=t=out:st=%.3f:d=1.5,volume=%sdB[m]"
-                 % (fmt, D, max(0.0, duration - 1.5), music_db)]
-        cmd = ["ffmpeg", "-v", "error", "-y", "-stream_loop", "-1", "-i", music, "-i", sfx]
+        fit = "apad=whole_dur=%(D)s,atrim=0:%(D)s,asetpts=N/SR/TB"           # every input exactly the step's length
+        ducked = os.path.join(stems or folder, "music.wav")
+        graph = "[0:a]%s,%s,afade=t=in:d=0.3,afade=t=out:st=%.3f:d=1.5,volume=%sdB" % (fmt, fit, max(0.0, duration - 1.5), music_db)
+        inputs = ["-stream_loop", "-1", "-i", music]
         if voice:
-            cmd += ["-i", voice]
-            graph.append("[2:a]%s,apad[k]" % fmt)
-            graph.append("[m][k]sidechaincompress=threshold=0.05:ratio=4:attack=15:release=350[d]")
-            last = "d"
+            inputs += ["-i", voice]
+            graph += "[m];[1:a]%s,%s[k];[m][k]sidechaincompress=threshold=0.05:ratio=4:attack=15:release=350[o]" % (fmt, fit)
         else:
-            last = "m"
-        if stems:                   # the ducked music alone as well, for the editor hand-off
-            graph.append("[%s]asplit=2[%s1][%s2]" % (last, last, last))
-            last += "1"
-        graph.append("[%s][1:a]amix=inputs=2:normalize=0:duration=first[o]" % last)
-        cmd += ["-filter_complex", ";".join(graph), "-map", "[o]", "-t", D, "-ar", "48000", "-ac", "2", "-c:a", "pcm_s16le", out]
-        if stems:
-            cmd += ["-map", "[%s2]" % last[:-1], "-t", D, "-ar", "48000", "-ac", "2", "-c:a", "pcm_s16le", os.path.join(stems, "music.wav")]
-        subprocess.run(cmd, check=True, capture_output=True)
+            graph += "[o]"
+        _ffmpeg(inputs, graph, ducked, duration)
+        _ffmpeg(["-i", ducked, "-i", sfx], "[0:a]%s,%s[a];[1:a]%s,%s[b];[a][b]amix=inputs=2:normalize=0:duration=first[o]"
+                % (fmt, fit, fmt, fit), out, duration)
         return out
     finally:
         shutil.rmtree(folder, True)

@@ -85,6 +85,13 @@ they are said, and for a rewrite the notes to act on (ids and verbatim words).
      `nle-timeline`, `jiggle-delete`, `grade-slider`, `eyedropper-grade`, `film-look`, `playing-grid`, `video-card`,
      `reel-feed`. A piece's `at` may be a word of the line ("at": "risk"); without one, it lands on the word its text
      starts with.
+   - **the three film grammars** (PLAYBOOK §E6.13), where the words ask for them: `morph` when the line says one thing
+     *becomes* another ("we flatten the image into a column": `{"type": "morph", "n": 16, "steps": [{"form": "grid",
+     "label": "Pixels"}, {"form": "column", "label": "Inputs"}]}`); `orbit` when it names a thing and its parts, or
+     looks inside one (`{"type": "orbit", "center": "A cell", "nodes": ["Nucleus", "Membrane"]}`); `clippings` when
+     it quotes a source, a date or a document (`{"type": "clippings", "items": [{"kind": "clipping", "head": "...",
+     "lines": ["..."]}, {"kind": "label", "text": "2012"}], "marks": [{"kind": "highlight", "item": 0, "line": 0,
+     "at": "<the quoted word>"}]}`; its numbers need the line's source, and a `print` is only ever the creator's photo).
 4. **Check (gate E1):**
    `python3 "$ES/scripts/script-check.py" --script "$W/script.json" --report "$W/SCRIPT.md"`
    It fails on a length outside the target, a hook over 12 words, a numeric or fact line without a source, an unknown

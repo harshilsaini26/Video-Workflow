@@ -34,7 +34,7 @@ L_SIZE, MAX_LABEL = 44, 28
 LAB_H = 96                         # the label band under the drawing
 MOVE, MOVE_MIN, LAG_TOTAL = 1.2, 0.5, 0.6
 LABEL_SWAP = 0.2                   # the old label lifts away on the word, the new one rises in once it has gone
-SMOOTH = "window.smoothEase = function (t) { return t * t * t * (t * (6 * t - 15) + 10); };"
+PAGE_JS = "window.smoothEase = function (t) { return t * t * t * (t * (6 * t - 15) + 10); };"
 
 CSS = """
   .mo { position:relative; width:100%%; }
@@ -180,7 +180,7 @@ def render(scene, ctx, box):
     fill0 = col(steps[0])
     paths = "".join('<path class="mo-p" id="%s-p%d" d="%s" fill="%s" fill-opacity="%.2f" stroke="%s" stroke-width="2"/>'
                     % (sid, i, _d(shapes[0][i]), fill0, vals[i], c["ink"]) for i in range(n))
-    js = [SMOOTH]
+    js = []
     for i in range(n):
         js.append(ctx.enter("#%s-p%d" % (sid, i), times[0] + lag * i, {"scale": 0.6}))
     ind = scene.get("indicate")

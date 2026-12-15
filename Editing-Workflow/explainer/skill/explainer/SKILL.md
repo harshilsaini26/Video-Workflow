@@ -81,7 +81,7 @@ they never saw, SOP S1). Skip what the creator already said:
    of the creator's in the file, or none in the file (add it in the app).
 8. **The look:** `paper` (the editorial look: warm paper, near-black ink, one orange-red accent, a wide headline face,
    product images and photos; the default for a product or tech topic), `latte` (soft Catppuccin grounds that change
-   with the story) or `dark` (near-black, manim's colours: math and how-it-works; PLAYBOOK §E6.11), and **the palette: the creator chooses** (colour only, on any look; PLAYBOOK §E6.10). Show them
+   with the story) or `dark` (near-black, manim's colours: math and how-it-works; PLAYBOOK §E6.11). Where the topic fits one, offer a **film grammar** too (§E6.13): 3Blue1Brown's `morph` for "this becomes that", Kurzgesagt's `orbit` and `dive` for "what is inside", Vox's `clippings` for quoted evidence. And **the palette: the creator chooses** (colour only, on any look; PLAYBOOK §E6.10). Show them
    the five, best fit first: `python3 "$ES/scripts/palettes.py" --for "<the topic>"` (`terracotta`, `monochrome`,
    `electric-pop`, `nordic-frost`, `bold-citrus`, each with its colours, mood, rule and "best for"), recommend the
    first, and let them pick one or none (the look's own colours). Write it into script.json as `"palette"`. And **any images** the reel should show (product cut-outs, photos), each photo with its credit:

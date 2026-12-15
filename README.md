@@ -219,7 +219,7 @@ From each installed skill's `scripts` folder:
 |---|---|---|
 | kit | `cd .claude/skills/youtube-edit/scripts && python3 -m unittest discover -s tests -t .` | 114 tests, OK |
 | Reels | `cd .claude/skills/reels/scripts && python3 -m unittest discover -s tests -t .` | 79 tests, OK (1 skips without OpenCV) |
-| Explainer | `cd .claude/skills/explainer/scripts && python3 -m unittest discover -s tests -t .` | 600 tests, OK (a few skip without Kokoro, Chrome or the local vendor folder) |
+| Explainer | `cd .claude/skills/explainer/scripts && python3 -m unittest discover -s tests -t .` | 637 tests, OK (a few skip without Kokoro, Chrome or the local vendor folder) |
 
 ### 4.6 One command for everything: `wf.py`
 
@@ -228,7 +228,7 @@ From each installed skill's `scripts` folder:
 ```bash
 python3 Editing-Workflow/wf.py install reels            # the copy steps above (kit, longform, reels, explainer)
 python3 Editing-Workflow/wf.py doctor                   # what is installed, and what is missing
-python3 Editing-Workflow/wf.py test                     # every suite
+python3 Editing-Workflow/wf.py test                     # every suite, 4 test files at a time; names any check it skipped
 python3 Editing-Workflow/wf.py handoff videos/my-reel --profile reels       # make the editor project again
 python3 Editing-Workflow/wf.py gates videos/my-reel --profile reels --stage H1
 python3 Editing-Workflow/wf.py render videos/my-reel --profile reels        # opt-in: a finished file

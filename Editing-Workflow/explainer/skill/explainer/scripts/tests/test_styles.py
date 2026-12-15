@@ -249,6 +249,29 @@ class Clippings(E3.Case):
         self.assertIn("grayscale(1)", body)
         self.assertIn('class="cl-dots"', body)
 
+    def test_marks_turn_with_their_card_and_never_cross_words(self):
+        # gate E5 cannot see a stroke over a word, so the scene checks its own pen: every mark and string is laid out on
+        # the card as it is tilted, and one that would touch any item's words is refused
+        import scenes.clippings as C
+        x, y = C._rot((10, 0), (0, 0), 90)
+        self.assertAlmostEqual(x, 0, places=6)
+        self.assertAlmostEqual(y, 10, places=6)
+        card = {"boxes": [(100, 100, 200, 40)], "centre": (200, 120), "tilt": 0.0}
+        self.assertIsNone(C._crosses([(50, 50), (320, 120)], [card]))
+        self.assertEqual(C._crosses([(150, 120)], [card]), 0)
+        # tilted a quarter turn about its centre, the same words now stand upright: a point beside them is clear
+        self.assertIsNone(C._crosses([(110, 120)], [dict(card, tilt=90.0)]))
+        self.assertEqual(C._crosses([(200, 60)], [dict(card, tilt=90.0)]), 0)
+        # the library's own cases stay clear of their words, on the cards as tilted
+        html = self.ok(GOOD["clippings"])
+        self.assertEqual(len(re.findall(r'<path class="cl-mark"', html)), 2)
+
+    def test_a_string_from_a_print_leaves_its_photo_not_its_credit(self):
+        sc = {"type": "clippings", "items": [
+            {"kind": "print", "src": "p.png", "credit": "Photo: the creator", "label": "The lab", "at": W(5)},
+            {"kind": "label", "text": "The team", "at": W(9)}]}
+        self.ok(sc, files={"p.png": (800, 560)})
+
     def test_the_marker_is_a_colour_of_every_look(self):
         for look in E.LOOKS:
             tok = E.load_tokens(look=look)
@@ -294,6 +317,65 @@ class Dive(E3.Case):
         self.assertLess(html.index("window.onTwos = function"), html.index("ease: onTwos("))
         html = self.ok(GOOD["morph"])
         self.assertLess(html.index("window.smoothEase = function"), html.index("ease: smoothEase"))
+
+
+class OnAStage(E3.Case):
+    """The three grammars as objects of a stage: each composes in its box and passes gate E5 there; an orbit with a dive
+    is refused, since the dive fills the frame and would run over the stage's other objects."""
+
+    def test_each_grammar_composes_in_a_stage_box(self):
+        for t in ("morph", "orbit", "clippings"):
+            sub = {k: v for k, v in GOOD[t].items() if k not in ("dive", "source")}
+            html = self.ok({"type": "stage", "source": "s", "objects": [{"id": "o", "scene": sub, "box": [85, 0, 780]}]})
+            self.assertIn('id="sc_o', html, t)
+
+    def test_each_grammar_is_clean_in_a_stage_box_in_chromium(self):
+        import os, shutil
+        from .test_layout import have_browser
+        from .helpers import run
+        vendor = os.environ.get("EXPLAINER_VENDOR")
+        if not have_browser() or not vendor or not os.path.exists(os.path.join(vendor, "gsap.min.js")):
+            self.skipTest("needs node, puppeteer, Chrome and the real vendor folder (EXPLAINER_VENDOR: gsap)")
+
+        def check(scene):
+            self.ok(scene)
+            shutil.copy(os.path.join(vendor, "gsap.min.js"), os.path.join(self.out, "vendor", "gsap.min.js"))   # over the stub
+            return run("layout-check.py", "--index", os.path.join(self.out, "index.html"), "--no-hf")
+        for t in ("morph", "orbit", "clippings"):
+            sub = {k: v for k, v in GOOD[t].items() if k not in ("dive", "source")}
+            r = check({"type": "stage", "source": "s", "objects": [{"id": "o", "scene": sub, "box": [85, 0, 780]}]})
+            self.assertEqual(r.returncode, 0, "%s: %s" % (t, r.stdout + r.stderr))
+            self.assertRegex(r.stdout, r"E5 PASS: 2 scenes clean at \d+ moments", t)
+        # the check is live: two objects laid over each other are refused
+        r = check({"type": "stage", "source": "s", "objects": [
+            {"id": "a", "scene": {k: v for k, v in GOOD["clippings"].items() if k != "source"}, "box": [85, 0, 780]},
+            {"id": "b", "scene": {"type": "title", "text": "Right on top of it"}, "box": [85, 40, 780]}]})
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
+    def test_a_dive_needs_its_own_scene(self):
+        st = {"type": "stage", "objects": [{"id": "o", "scene": dict(GOOD["orbit"]), "box": [85, 0, 780]}]}
+        self.fails(st, "o: an orbit that dives fills the frame: give it its own scene, not a stage box")
+
+
+class PageHelpers(E3.Case):
+    """A scene's page-level helpers (an ease, a plotter) are declared as PAGE_JS and written once by the composer, ahead
+    of the timeline, so no line can call one before it exists and two scenes of a type never define it twice."""
+
+    def test_each_helper_is_written_once_before_the_timeline(self):
+        import scenes.plot as P
+        html = self.ok(dict(GOOD["morph"], transition="dive"))
+        for needle in ("window.smoothEase = function", "window.zoomIn = function", "window.zoomOut = function"):
+            self.assertEqual(html.count(needle), 1, needle)
+            self.assertLess(html.index(needle), html.index("tl.fromTo("), needle)
+        self.assertNotIn("window.onTwos", html)             # no clippings on this page: its helper stays out
+        for mod in ("morph", "orbit", "clippings", "plot"):
+            self.assertTrue(getattr(REGISTRY[mod], "PAGE_JS", ""), mod)
+        self.assertIn("window.plotAt = function (id, u)", P.PAGE_JS)
+
+    def test_a_scene_inside_a_stage_brings_its_helper(self):
+        st = {"type": "stage", "objects": [{"id": "m", "scene": dict(GOOD["morph"]), "box": [100, 0, 700]}]}
+        html = self.ok(st)
+        self.assertEqual(html.count("window.smoothEase = function"), 1)
 
 
 if __name__ == "__main__":

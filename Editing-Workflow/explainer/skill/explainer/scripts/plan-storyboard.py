@@ -10,6 +10,9 @@ Each script line becomes one or more scenes, anchored to its own words:
   line never says is spread evenly between its neighbours. Any other "at" written as a word ("better") is found the
   same way. A long line can hold a list of hints: each after the first starts on its "from" word and anchors its items
   on its own part of the line.
+  The three film grammars take hints too: a `morph`'s steps land on the words of their labels, an `orbit`'s nodes (and
+  its dive's) on theirs, a `clippings` desk's items on the word that names each (a clipping's head, a label's or a
+  note's text), and a mark's "at" written as a word on that word.
 - without a hint: a money or percent figure ("$1,000", "40%") → count-up; "step 2", "number 3", "first", "second" at
   the start → number; a brand whose mark is in the local simple-icons set → logo-card; line 0 → a title of the hook;
   anything else → title beats of at most 2.5 s, each showing the line's emphasis word or its last key words (a draft:
@@ -42,7 +45,8 @@ LIST_KEYS = {"nodes": "label", "items": "label", "steps": "label", "cards": "tit
 # per scene type: a list whose text sits in another field, or (None) a list where only some entries land on a word
 # (a doc's passages, the tiles a jiggle deletes): those take an "at" written as a word, nothing else
 TYPE_LISTS = {"qa-stack": {"items": "text"}, "gravity-drop": {"items": "text"}, "jiggle-delete": {"tiles": None},
-              "doc": {"blocks": None}, "nle-timeline": {"cuts": None}}
+              "doc": {"blocks": None}, "nle-timeline": {"cuts": None}, "orbit": {"nodes": "text"}, "clippings": {"items": None}}
+DESK_SAYS = ("head", "text", "label", "credit")     # what a desk item is named by, in this order (a clipping's head first)
 MONEY = re.compile(r"([$€£₹])\s?(\d[\d,]*(?:\.\d+)?)|(\d[\d,]*(?:\.\d+)?)\s?%")
 
 
@@ -176,6 +180,15 @@ def from_viz(viz, idx, words):
         if isinstance(sc.get(side), dict) and isinstance(sc[side].get("items"), list):
             sc[side]["items"] = [{"text": e} if isinstance(e, str) else e for e in sc[side]["items"]]
             anchor_list(sc[side]["items"], "text", idx, words)
+    if sc.get("type") == "orbit" and isinstance(sc.get("dive"), dict) and isinstance(sc["dive"].get("nodes"), list):
+        sc["dive"]["nodes"] = [{"text": e} if isinstance(e, str) else e for e in sc["dive"]["nodes"]]
+        anchor_list(sc["dive"]["nodes"], "text", idx, words)
+    if sc.get("type") == "clippings" and isinstance(sc.get("items"), list):    # each item lands on the word that names it
+        for e in sc["items"]:
+            e["_says"] = next((e[k] for k in DESK_SAYS if e.get(k)), "")
+        anchor_list(sc["items"], "_says", idx, words)
+        for e in sc["items"]:
+            del e["_says"]
     if isinstance(sc.get("reveal"), list):
         anchor_list(sc["reveal"], "at", idx, words)
     def words_to_anchors(o):           # any "at", "<name>_at" or "strike" written as a word, anywhere in the hint, lands on it

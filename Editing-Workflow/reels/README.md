@@ -44,13 +44,11 @@ reels/
 
 ## 1. What makes a reel different
 
-> **The end of every run is a project you edit, not a finished video.** After you approve the stills, the team hands
-> you an editor project: open `edit/<project>.fcproj` in [filmcraft](https://github.com/storytold/filmcraft) (free,
-> open source; or import the `.xml` into filmcraft, Premiere Pro or DaVinci Resolve). Your own camera files are cut by
-> word on V1 (never re-encoded, placed on your face), B-roll on V2, every card its own transparent clip on V3, styled
-> captions on V4, your voice, music and sound effects on A1 to A3, markers on the hook and every note, and captions as
-> an editable `captions.srt`. You trim, re-time, mix and export. A finished render is still there when you want one:
-> just ask (`python3 Editing-Workflow/wf.py render videos/<project> --profile reels`).
+> **The end of every run is a project you edit, not a finished video:** `edit/<project>.fcproj` for
+> [filmcraft](https://github.com/storytold/filmcraft) (or the `.xml` for Premiere Pro or DaVinci Resolve), your camera files
+> cut by word and placed on your face, every card its own clip. A finished render is opt-in
+> (`python3 Editing-Workflow/wf.py render videos/<project> --profile reels`). What is on each track:
+> [the repository README § 1](../../README.md#1-how-it-works).
 
 | Reel problem | What the team does | Where |
 |---|---|---|

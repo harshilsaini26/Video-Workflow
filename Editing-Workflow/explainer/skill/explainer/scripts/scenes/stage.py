@@ -95,6 +95,9 @@ def validate(scene):
         if mod.TYPE in ("stage", "custom") or hasattr(mod, "place"):
             errs.append("%s: a stage cannot hold a %s scene" % (oid, mod.TYPE))
             continue
+        if mod.TYPE == "orbit" and sub.get("dive"):
+            errs.append("%s: an orbit that dives fills the frame: give it its own scene, not a stage box" % oid)
+            continue
         if hasattr(mod, "normalize"):
             mod.normalize(sub)
         sub_errs = mod.validate(sub)

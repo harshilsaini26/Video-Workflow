@@ -1,0 +1,33 @@
+# Every suite on every push and pull request: the kit, Reels, the explainer (with its browser checks: gate E5 on every
+# scene case, the scene heights against Chromium) and the docs. The log names every check that was skipped (filmcraft,
+# a rendered HyperFrames layer and OpenCV are not installed here); everything else runs.
+name: tests
+on:
+  push:
+  pull_request:
+jobs:
+  suites:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Tools (FFmpeg, numpy, puppeteer)
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          python3 -m pip install numpy pyyaml
+          mkdir -p "$RUNNER_TEMP/pup" && cd "$RUNNER_TEMP/pup" && npm install puppeteer-core
+      - name: The explainer's vendor folder
+        run: bash Editing-Workflow/explainer/skill/explainer/scripts/dev/vendor.sh "$RUNNER_TEMP/vendor"
+      - name: Every suite
+        env:
+          PUPPETEER_DIR: ${{ runner.temp }}/pup
+          EXPLAINER_VENDOR: ${{ runner.temp }}/vendor
+        run: |
+          export CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          python3 Editing-Workflow/wf.py test --jobs 4

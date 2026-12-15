@@ -66,6 +66,59 @@ class Wf(unittest.TestCase):
         self.assertIn("opt-in", r.stdout)
         self.assertIn("render", r.stdout)
 
+    def test_render_uses_the_one_pinned_hyperframes(self):
+        # a bare `npx hyperframes` takes whatever is newest and stops on a machine that has another version cached: the
+        # render, and the hand-off's layer renders, run the one version the kit pins (HYPERFRAMES_CMD overrides it)
+        sys.path.insert(0, os.path.join(ROOT, "kit", "youtube-edit", "scripts"))
+        import handoff_lib as H
+        env = dict(os.environ)
+        env.pop("HYPERFRAMES_CMD", None)
+        cmd = [sys.executable, os.path.join(ROOT, "wf.py"), "render", "videos/p", "--profile", "explainer", "--dry-run"]
+        self.assertRegex(H.HYPERFRAMES, r"^\d+\.\d+\.\d+$")
+        self.assertIn("npx --yes hyperframes@%s render videos/p/public" % H.HYPERFRAMES, subprocess.run(cmd, capture_output=True, text=True, env=env).stdout)
+        self.assertIn("hf-local render videos/p/public", subprocess.run(cmd, capture_output=True, text=True, env=dict(env, HYPERFRAMES_CMD="hf-local")).stdout)
+        with open(os.path.join(ROOT, "kit", "youtube-edit", "scripts", "render-layers.py"), encoding="utf-8") as f:
+            self.assertIn("default=H.hf_cmd()", f.read())
+
+    def test_test_covers_the_docs_suite_and_uses_this_python(self):
+        r = wf("test", "--dry-run")
+        self.assertRegex(r.stdout, r"\(in Editing-Workflow\) .* -m unittest discover -s tests -t \.")
+        self.assertIn(sys.executable + " -m unittest", r.stdout)       # never a bare python3: Windows calls it python
+        self.assertNotRegex(wf("gates", "videos/p", "--profile", "explainer", "--stage", "E1", "--dry-run").stdout, r"(?m)^python3 ")
+
+    def suite(self, files):
+        d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d, True)
+        os.makedirs(os.path.join(d, "tests"))
+        open(os.path.join(d, "tests", "__init__.py"), "w").close()
+        for name, body in files.items():
+            with open(os.path.join(d, "tests", name), "w") as f:
+                f.write(body)
+        return d
+
+    def test_a_skipped_check_is_named_and_strict_fails_on_it(self):
+        # a suite that says OK while its browser checks skipped has not checked the layout: say so, and fail when asked
+        d = self.suite({"test_a.py": "import unittest\nclass A(unittest.TestCase):\n    def test_ok(self):\n        pass\n"
+                                     "    def test_needs_chrome(self):\n        self.skipTest('needs Chrome and the vendor folder')\n",
+                        "test_b.py": "import unittest\nclass B(unittest.TestCase):\n    def test_ok(self):\n        pass\n"})
+        r = wf("test", "--suite-dir", d)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("3 tests, 0 failed, 1 skipped", r.stdout)
+        self.assertIn("NOT CHECKED (1): needs Chrome and the vendor folder", r.stdout)
+        r = wf("test", "--suite-dir", d, "--strict")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("--strict", r.stdout)
+
+    def test_a_failing_module_fails_the_run_and_shows_why(self):
+        d = self.suite({"test_a.py": "import unittest\nclass A(unittest.TestCase):\n    def test_bad(self):\n        self.assertEqual(1, 2, 'one is not two')\n",
+                        "test_b.py": "import nosuchmodule\n"})
+        for jobs in ("1", "3"):
+            r = wf("test", "--suite-dir", d, "--jobs", jobs)
+            self.assertNotEqual(r.returncode, 0)
+            self.assertIn("one is not two", r.stdout)
+            self.assertIn("nosuchmodule", r.stdout)            # a file that cannot even load is a failure, shown
+            self.assertIn("2 failed", r.stdout)
+
     def test_unknown_profile_is_named(self):
         r = wf("install", "podcast", "--dry-run")
         self.assertNotEqual(r.returncode, 0)

@@ -114,6 +114,30 @@ class Plan(unittest.TestCase):
         self.assertEqual([said(i["at"]) for i in gd["items"]], ["saved", "year."])
         self.assertTrue(all("text" in i for i in gd["items"]))
 
+    def test_hints_for_the_three_grammars_anchor_their_pieces(self):
+        # morph steps land on the words of their labels, an orbit's nodes on theirs, a desk's items on the word that
+        # names each (a clipping's head, a label's or a note's text), and a mark's "at" written as a word on that word
+        script = copy.deepcopy(SCRIPT)
+        script["lines"][1]["viz"] = {"type": "morph", "n": 9, "steps": [{"form": "grid", "label": "Retrieves"},
+                                                                         {"form": "column", "label": "Augments"},
+                                                                         {"form": "merge", "label": "Generates"}]}
+        script["lines"][5]["viz"] = {"type": "orbit", "center": "Budgeting", "nodes": ["Capital", "Risk"]}
+        script["lines"][4]["viz"] = {"type": "clippings", "items": [
+            {"kind": "clipping", "head": "The model reads", "lines": ["the passages you found"]},
+            {"kind": "note", "text": "Answer, never guessing"}],
+            "marks": [{"kind": "highlight", "item": 0, "line": 0, "at": "found"}]}
+        d, sb, words = self.plan(script)
+        said = lambda a: words[int(a.split(":")[1])]["text"]
+        mo = next(s for s in sb["scenes"] if s["type"] == "morph")
+        self.assertEqual([said(st["at"]) for st in mo["steps"]], ["retrieves,", "augments,", "generates."])
+        ob = next(s for s in sb["scenes"] if s["type"] == "orbit")
+        self.assertEqual([(n["text"], said(n["at"])) for n in ob["nodes"]], [("Capital", "capital"), ("Risk", "risk.")])
+        cl = next(s for s in sb["scenes"] if s["type"] == "clippings")
+        self.assertEqual([said(i["at"]) for i in cl["items"]], ["model", "answer"])
+        self.assertEqual(said(cl["marks"][0]["at"]), "found")
+        r = run("explainer-compose.py", "--spec", os.path.join(d, "storyboard.json"), "--out", os.path.join(d, "public"), "--vendor", stub_vendor(d))
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
     def test_the_grounds_change_with_the_story(self):
         # the hook on the dark ground, the payoff on blue, light grounds between (the reference's rhythm)
         script = dict(copy.deepcopy(SCRIPT), payoff="l4")
