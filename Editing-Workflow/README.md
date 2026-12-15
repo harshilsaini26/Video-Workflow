@@ -1265,7 +1265,7 @@ The step-by-step install is in the [repository README § 4](../README.md#4-setup
 |---|---|
 | kit (`youtube-edit/scripts`) | 114, OK |
 | Reels (`reels/scripts`) | 79, OK (1 skips without OpenCV) |
-| Explainer (`explainer/scripts`) | 635, OK (a few skip without Kokoro, Chrome or the vendor folder) |
+| Explainer (`explainer/scripts`) | 637, OK (a few skip without Kokoro, Chrome or the vendor folder) |
 | This folder (`Editing-Workflow/tests`) | 21, OK: the docs and `wf.py` agree with the code |
 
 `python3 Editing-Workflow/wf.py test` runs all four, four test files at a time, and lists every check it could not run

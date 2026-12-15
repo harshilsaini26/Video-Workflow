@@ -49,6 +49,33 @@ class Sound(unittest.TestCase):
         quiet = [t / 4.0 for t in range(int(D * 4) - 1) if rms_db(bed, t / 4.0, t / 4.0 + 0.25) < -50]
         self.assertEqual(quiet, [], "silent stretches in the bed")
 
+    def test_each_ffmpeg_call_writes_one_file(self):
+        # one command writing the bed and the music stem from one graph, with a music input looping forever, let FFmpeg 8
+        # end the stem first and stop the shared input under the bed (CI: beds 0.1 to 0.5 s short, at random): every
+        # call now has one output, and the bed mixes two finite files
+        import tempfile, sound
+        calls, real = [], sound.subprocess.run
+
+        def spy(cmd, **kw):
+            calls.append(cmd)
+            return real(cmd, **kw)
+        sound.subprocess.run = spy
+        self.addCleanup(setattr, sound.subprocess, "run", real)
+        d = tempfile.mkdtemp()
+        self.addCleanup(__import__("shutil").rmtree, d, True)
+        voice = os.path.join(d, "voice.wav")
+        silent_wav(voice, 6.0)
+        out = os.path.join(d, "bed.wav")
+        sound.mix_bed(voice, sound.pad_file(), [(1.0, "pop"), (3.0, "whoosh")], 6.5, out, stems=d)
+        ff = [c for c in calls if c and c[0] == "ffmpeg"]
+        self.assertEqual(len(ff), 2)
+        for c in ff:
+            self.assertLessEqual(c.count("-map"), 1, c)
+        self.assertNotIn("-stream_loop", ff[1])                       # the bed's mix reads only finite files
+        for p in (out, os.path.join(d, "music.wav"), os.path.join(d, "sfx.wav")):
+            with wave.open(p) as w:
+                self.assertEqual(w.getnframes(), int(6.5 * 48000), p)
+
     def test_the_bed_is_cut_to_the_reel_and_a_short_mix_fails(self):
         # the mix is rendered past the end and cut exactly, so no FFmpeg version's way of ending a mix can shorten it
         # (FFmpeg 8 ended it 0.3 to 0.5 s early); one that still comes out short is an error, never a silent tail

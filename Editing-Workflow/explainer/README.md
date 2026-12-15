@@ -52,7 +52,7 @@ explainer/
 │       ├── explainer_lib.py        shared: word anchors, the scene area, the looks, text measured with real glyph widths
 │       ├── scenes/                 one module per scene: 63 library scenes, the custom scene and the stage, found without a list
 │       ├── dev/                    calibration tools (glyph widths, scene heights in Chromium) and the scene cases
-│       └── tests/                  635 tests (python3 -m unittest discover -s tests -t .)
+│       └── tests/                  637 tests (python3 -m unittest discover -s tests -t .)
 └── agents/                         → install to .claude/agents/
     explainer-writer.md · explainer-voice.md · explainer-director.md · explainer-animator.md
 ```
@@ -307,7 +307,7 @@ generated pad (or your track), ducked, a whoosh per moving transition, a pop as 
 | end to end | script-check → fake voice → alignment → compose → beat-check → `hyperframes check` → a 60 fps render → `verify-render.py --res 1080x1920` | `test_end_to_end.py` (needs FFmpeg, the kit, HyperFrames and a local GSAP), plus one with real Kokoro and Parakeet |
 
 **How it was verified** (2026-10-14 to 2026-10-24, on Linux with HyperFrames 0.8.157 to 0.8.171, and Chromium):
-- the whole suite: **635 tests, all passing**, 3 skipped where Kokoro or a long render is not available (`wf.py test` names each);
+- the whole suite: **637 tests, all passing**, 3 skipped where Kokoro or a long render is not available (`wf.py test` names each);
 - every scene type, at three lengths of text, passes E5 in Chromium (`test_every_scene_case_is_clean`);
 - a full backprop reel in the dark look (the network, the outputs, the loss curves, the surface and the formula on
   one stage, captions off, a rewind close) was composed, checked, rendered and put side by side with the reference

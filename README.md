@@ -219,7 +219,7 @@ From each installed skill's `scripts` folder:
 |---|---|---|
 | kit | `cd .claude/skills/youtube-edit/scripts && python3 -m unittest discover -s tests -t .` | 114 tests, OK |
 | Reels | `cd .claude/skills/reels/scripts && python3 -m unittest discover -s tests -t .` | 79 tests, OK (1 skips without OpenCV) |
-| Explainer | `cd .claude/skills/explainer/scripts && python3 -m unittest discover -s tests -t .` | 635 tests, OK (a few skip without Kokoro, Chrome or the local vendor folder) |
+| Explainer | `cd .claude/skills/explainer/scripts && python3 -m unittest discover -s tests -t .` | 637 tests, OK (a few skip without Kokoro, Chrome or the local vendor folder) |
 
 ### 4.6 One command for everything: `wf.py`
 
