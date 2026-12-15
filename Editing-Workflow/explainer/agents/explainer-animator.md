@@ -79,6 +79,12 @@ a render takes minutes.
 9. **`$W/snaps/SCENES.md`:** one row a scene: id, type, from and to (s), the words it covers, what is on screen, its
    source. The Producer shows it at Checkpoint B and the Packager attaches it.
 
+**The three film grammars** (`morph`, `orbit`, `clippings`; PLAYBOOK §E6.13): gate E5 looks at each before every beat,
+so a wrong picture mid-scene fails like a wrong last one. E5 cannot see a pen stroke over a word, so `clippings` checks
+its own marks and strings and refuses one that would cross an item's words (E3 names the mark and the item): shorten
+that item's text or mark another item, never move a mark by hand. Look at the review strip of every `dive`: the colour
+must fill the whole frame on the cut.
+
 ### Job `rebuild`
 
 After a note: the storyboard changes only through the Director; custom files are yours. Rebuild and re-run 3 to 8.
