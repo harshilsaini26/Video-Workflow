@@ -24,6 +24,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/pup" && cd "$RUNNER_TEMP/pup" && npm install puppeteer-core
       - name: The explainer's vendor folder
         run: bash Editing-Workflow/explainer/skill/explainer/scripts/dev/vendor.sh "$RUNNER_TEMP/vendor"
+      - name: Bed probe (temporary)
+        run: python3 Editing-Workflow/explainer/skill/explainer/scripts/dev/bed-diag.py
       - name: Every suite
         env:
           PUPPETEER_DIR: ${{ runner.temp }}/pup
