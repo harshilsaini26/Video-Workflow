@@ -24,7 +24,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/pup" && cd "$RUNNER_TEMP/pup" && npm install puppeteer-core
       - name: The explainer's vendor folder
         run: bash Editing-Workflow/explainer/skill/explainer/scripts/dev/vendor.sh "$RUNNER_TEMP/vendor"
-      - name: Bed probe (temporary)
+      - name: Bed probe, alone (temporary)
         run: python3 Editing-Workflow/explainer/skill/explainer/scripts/dev/bed-diag.py
       - name: Every suite
         env:
@@ -32,4 +32,8 @@ jobs:
           EXPLAINER_VENDOR: ${{ runner.temp }}/vendor
         run: |
           export CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          export PATH="$GITHUB_WORKSPACE/.github/probe:$PATH" BED_LOG="$RUNNER_TEMP/bed-debug.log"
           python3 Editing-Workflow/wf.py test --jobs 4
+      - name: Bed probe, in the suite (temporary)
+        if: always()
+        run: python3 .github/probe/report.py "$RUNNER_TEMP/bed-debug.log"

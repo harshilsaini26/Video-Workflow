@@ -86,8 +86,9 @@ def make_pad(path):
 def pad_file():
     """The pad, made once per machine and kept in the temp folder."""
     path = os.path.join(tempfile.gettempdir(), "explainer-pad-v%d.wav" % PAD_VERSION)
-    if not os.path.exists(path):
-        tmp = path + ".%d.tmp" % os.getpid()
+    if not os.path.exists(path):          # a unique scratch name per caller (process or thread), then one atomic rename
+        fd, tmp = tempfile.mkstemp(prefix="explainer-pad-", suffix=".tmp", dir=os.path.dirname(path))
+        os.close(fd)
         make_pad(tmp)
         os.replace(tmp, path)
     return path
