@@ -166,7 +166,8 @@ def mix_bed(voice, music, evs, duration, out, music_db=-22, stems=None):
         fit = "apad=whole_dur=%s,atrim=0:%s,asetpts=N/SR/TB" % (D, D)
         graph = ["[0:a]%s,%s,afade=t=in:d=0.3,afade=t=out:st=%.3f:d=1.5,volume=%sdB[m]"   # the fade ends on the reel's end, not the overrun
                  % (fmt, fit, max(0.0, duration - 1.5), music_db)]
-        cmd = ["ffmpeg", "-v", "error", "-y", "-stream_loop", "-1", "-i", music, "-i", sfx]
+        cmd = ["ffmpeg", "-v", "error", "-y"] + (["-filter_complex_threads", os.environ["BED_FFMPEG_THREADS"], "-threads", os.environ["BED_FFMPEG_THREADS"]]
+                                                 if os.environ.get("BED_FFMPEG_THREADS") else []) + ["-stream_loop", "-1", "-i", music, "-i", sfx]
         if voice:
             cmd += ["-i", voice]
             graph.append("[2:a]%s,%s[k]" % (fmt, fit))

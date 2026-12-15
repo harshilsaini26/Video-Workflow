@@ -1,27 +1,34 @@
-"""bed-diag.py: which step of the bed's FFmpeg mix comes out short on this machine's FFmpeg (a temporary CI probe)."""
-import os, subprocess, sys, tempfile, wave
+"""bed-diag.py: whether the bed's FFmpeg mix comes out short on this machine's FFmpeg under load (a temporary CI probe)."""
+import concurrent.futures, os, subprocess, sys, tempfile, wave
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, HERE)
 import sound
 
-d = tempfile.mkdtemp()
 L = lambda p: round(wave.open(p).getnframes() / float(wave.open(p).getframerate()), 3)
-def ff(args, out):
-    r = subprocess.run(["ffmpeg", "-v", "error", "-y"] + args + [out], capture_output=True, text=True)
-    return L(out) if r.returncode == 0 else "ERR " + r.stderr[-200:]
-print(subprocess.run(["ffmpeg", "-version"], capture_output=True, text=True).stdout.splitlines()[0])
-v = os.path.join(d, "voice.wav"); sound._write(v, [0] * int(12.6 * 48000))
-pad = sound.pad_file(); print("pad file", L(pad))
-x = os.path.join(d, "x.wav")
-for k in range(3):
-    print("loop    ", ff(["-stream_loop", "-1", "-i", pad, "-t", "14.1"], x))
-    print("aloop   ", ff(["-i", pad, "-af", "aloop=loop=-1:size=2e9,atrim=0:14.1"], x))
-    print("apad    ", ff(["-i", v, "-af", "apad=whole_dur=14.1"], x))
-    print("sidechain", ff(["-stream_loop", "-1", "-i", pad, "-i", v, "-filter_complex",
-                          "[0:a]atrim=0:14.1[m];[1:a]apad=whole_dur=14.1[k];[m][k]sidechaincompress[o]", "-map", "[o]", "-t", "14.1"], x))
+print(subprocess.run(["ffmpeg", "-version"], capture_output=True, text=True, encoding="utf-8").stdout.splitlines()[0])
+
+
+def voice(d, rate):
+    p = os.path.join(d, "voice.wav")
+    with wave.open(p, "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(rate); w.writeframes(b"\x00\x00" * int(12.6 * rate))
+    return p
+
+
+def one(rate):
+    d = tempfile.mkdtemp()
     out = os.path.join(d, "bed.wav")
     try:
-        sound.mix_bed(v, pad, [(1.0 + i * 0.9, "pop") for i in range(10)], 13.1, out, -22, stems=d)
-        print("mix_bed  ok", L(out))
+        sound.mix_bed(voice(d, rate), sound.pad_file(), [(1.0 + i * 0.9, "pop") for i in range(10)], 13.1, out, -22, stems=d)
+        return "ok"
     except Exception as e:
-        print("mix_bed ", str(e)[-90:])
+        return "short " + str(e).split(" is ")[1][:7]
+
+
+for threads in ("", "1"):
+    if threads:
+        os.environ["BED_FFMPEG_THREADS"] = threads
+    for rate in (48000, 8000):
+        with concurrent.futures.ThreadPoolExecutor(12) as pool:
+            res = list(pool.map(lambda _: one(rate), range(24)))
+        print("threads=%-3s voice %5d Hz, 24 mixes 12 at a time:" % (threads or "auto", rate), {r: res.count(r) for r in set(res)})
