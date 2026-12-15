@@ -422,7 +422,7 @@ def main():
     # fonts load up front: a scene's text is hidden until its time, and a hidden face would load a frame late
     head = ['<link rel="preload" href="fonts/%s" as="font" type="font/woff2" crossorigin />' % f
             for f in sorted(os.listdir(os.path.join(out, "fonts")))] if os.path.isdir(os.path.join(out, "fonts")) else []
-    css, hosts, js, tx_html, item_times = {}, [], [], [], []
+    css, hosts, js, tx_html, item_times, page_js = {}, [], [], [], [], {}
     moments = {"duration": D, "look": tok["look"], "scenes": [], "spans": [], "items": [], "area": dict(E.SCENE)}   # every change on screen, for pace-check.py (gate E4)
     kinds, prev = [], None    # how each scene comes in (transitions.py): the storyboard's choice or the composer's
     for k, (sc, _, sbg, _, _, _) in enumerate(timed):
@@ -459,8 +459,12 @@ def main():
         if mod.TYPE == "custom":   # it animates itself between in and out
             moments["spans"].append([round(t_in, 3), round(t_out, 3)])
         css[mod.TYPE] = mod.CSS
-        for m_ in getattr(mod, "modules", lambda _: [])(sc):     # the scenes a stage holds bring their own CSS
+        if getattr(mod, "PAGE_JS", ""):          # a scene's own page helpers (an ease, a plotter): once, before the timeline
+            page_js[mod.TYPE] = mod.PAGE_JS
+        for m_ in getattr(mod, "modules", lambda _: [])(sc):     # the scenes a stage holds bring their own CSS and helpers
             css[m_.TYPE] = m_.CSS
+            if getattr(m_, "PAGE_JS", ""):
+                page_js[m_.TYPE] = m_.PAGE_JS
         starts = [s_ for s_, _ in filter(None, map(line_span, lines))]
         if mod.TYPE != "custom" and starts and min(starts) - t_in > 0.8:   # the scene's own first change, not its transition
             print("WARN %s: nothing shows for %.1f s after the scene starts; put something on its first word (PLAYBOOK §E4.9)"
@@ -493,7 +497,8 @@ def main():
             th_ = E.theme(tok, timed[k - 1][2] if k else sbg)   # the outgoing ground's accent: the thing we dive into
             disc, disc_js = X.dive(k, t_in, th_["accent"])
             tx_html.append(disc)
-            lines = [X.ZOOM_JS] + lines + disc_js    # the log zoom eases first: the entrance above already calls zoomOut
+            lines += disc_js
+            page_js["dive"] = X.ZOOM_JS
         elif kinds[k] == "brush":
             th_ = E.theme(tok, timed[k - 1][2] if k else sbg)   # the outgoing ground's ink: the bands show over it
             bands, band_js = X.brush(k, t_in, [th_["accent"], th_["ink"]])
@@ -677,7 +682,7 @@ def main():
           const el = document.querySelector(sel); const o = { v: from };
           const fmt = function (v) { return prefix + v.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec }) + suffix; };
           tl.to(o, { v: to, duration: dur, ease: '%s', onUpdate: function () { el.textContent = fmt(dec ? o.v : Math.round(o.v)); } }, t);
-        };""" % mo["enter_ease"]
+        };""" % mo["enter_ease"] + "".join("\n        " + h for h in dict.fromkeys(page_js.values()))
 
     cap_html = ('    <div class="clip cap-layer" id="captions" data-start="0" data-duration="%.3f" data-track-index="2">\n%s    </div>\n'
                 % (D, "".join(caps)))

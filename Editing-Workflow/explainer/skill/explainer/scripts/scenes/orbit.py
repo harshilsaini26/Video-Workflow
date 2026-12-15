@@ -20,11 +20,11 @@ pulls out of a centre in that same colour; its nodes then land on their words. T
 import math, random
 import explainer_lib as E
 from scenes import need, js_obj
-import transitions as X
 
 TYPE = "orbit"
 DECOR_KEYS = ("into", "shape")
 BAKED = True                             # drawn at the width it is given
+PAGE_JS = E.ZOOM_JS                      # the log zoom eases, shared with the dive transition
 BEATS = True                             # gate E5 looks at the picture before each node and before the dive
 SHAPES = ("circle", "rounded", "hex")
 ASPECT = 0.86
@@ -193,7 +193,7 @@ def render(scene, ctx, box):
     Wd = box[2]
     Hd = int(math.ceil(Wd * ASPECT))
     cx, cy, r, nr = Wd / 2.0, Hd / 2.0, Wd * R, Wd * NR
-    js = [X.ZOOM_JS]                      # the log zoom eases, shared with the dive transition
+    js = []
     back = []
     if c["dark"]:
         back.append('<div class="ob-glow" id="%s-glow" style="left:%.1fpx;top:%.1fpx;width:%.1fpx;height:%.1fpx;'

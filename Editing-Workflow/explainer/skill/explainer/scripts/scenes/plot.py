@@ -67,7 +67,7 @@ def min_width(scene):
     return 600 if cols == 1 else cols * 290 + GAP * (cols - 1)
 
 
-PLOT_AT = ("window.plotAt = function (id, u) { var p = document.getElementById(id), d = p.dataset, m = +d.m, "
+PAGE_JS = ("window.plotAt = function (id, u) { var p = document.getElementById(id), d = p.dataset, m = +d.m, "
            "x = +d.ox + u * d.sx, y = +d.oy - (u - m) * (u - m) * d.sy, a = Math.atan(2 * (u - m) * d.sy / d.sx) * 180 / Math.PI; "
            "p.querySelector('.pl-dot').setAttribute('transform', 'translate(' + x + ' ' + y + ')'); "
            "p.querySelector('.pl-tan').setAttribute('transform', 'translate(' + x + ' ' + y + ') rotate(' + (-a) + ')'); };")
@@ -81,7 +81,7 @@ def render(scene, ctx, box):
     pw = _panel_w(scene, Wd)
     ph = int(math.ceil(pw * ASPECT))
     curve, tan = c["accent"], c["accent2"]
-    panels, js = [], [PLOT_AT]
+    panels, js = [], []
     t_tan = ctx.at(scene["tangent"]) if scene.get("tangent") is not None else None
     t_down = ctx.at(scene["descend"]) if scene.get("descend") is not None else None
     marks = "".join("<i%s></i>" % ctx.item(scene[k])[1] for k in ("tangent", "descend") if scene.get(k) is not None)

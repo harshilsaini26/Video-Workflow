@@ -40,7 +40,7 @@ BORDER, IMG_MAX = 14, 230
 TWOS = 12                            # steps a second for everything on the desk
 TYPE_CPS = 13
 SLIDE = 0.58
-ON_TWOS = ("window.onTwos = function (n, k) { return function (t) { var q = Math.ceil(t * n - 1e-9) / n; "
+PAGE_JS = ("window.onTwos = function (n, k) { return function (t) { var q = Math.ceil(t * n - 1e-9) / n; "
            "return 1 - Math.pow(1 - q, k); }; };")
 
 CSS = """
@@ -179,6 +179,48 @@ def _hand(points, seed, amp=2.4):
     return "M" + " L".join("%.1f,%.1f" % (x + rng.uniform(-amp, amp), y + rng.uniform(-amp, amp)) for x, y in points)
 
 
+def _rot(p, c, deg):
+    """p turned by `deg` (clockwise on screen, as CSS rotate) about c."""
+    a = math.radians(deg)
+    dx, dy = p[0] - c[0], p[1] - c[1]
+    return (c[0] + dx * math.cos(a) - dy * math.sin(a), c[1] + dx * math.sin(a) + dy * math.cos(a))
+
+
+def _crosses(points, cards):
+    """The index of the first card whose words a point falls on, or None. Each card is {boxes: [(x, y, w, h)] of its
+    words before it is tilted, centre, tilt}: a point is turned back into the card's own frame and tested there."""
+    for k, cd in enumerate(cards):
+        for p in points:
+            x, y = _rot(p, cd["centre"], -cd["tilt"])
+            if any(bx < x < bx + bw and by < y < by + bh for bx, by, bw, bh in cd["boxes"]):
+                return k
+    return None
+
+
+def _word_boxes(it, rect, iw):
+    """Where an item's words are drawn (glyph-tight, before the tilt), in the scene's own pixels."""
+    left, top, w, h, _ = rect
+    k = it["kind"]
+    if k == "clipping":
+        hl, bl = line_px(H_SIZE, H_LH), line_px(B_SIZE, B_LH)
+        n = _head_lines(it["head"], iw)
+        out = [(left + PAD, top + PAD + (hl - H_SIZE) / 2.0, w - 2 * PAD, n * hl - (hl - H_SIZE))]
+        y0 = top + PAD + n * hl + 18
+        return out + [(left + PAD, y0 + j * bl + (bl - B_SIZE) / 2.0, E.text_width(ln, B_SIZE, "display500"), B_SIZE) for j, ln in enumerate(it["lines"])]
+    if k == "label":
+        lp = line_px(L_SIZE, 1.2)
+        return [(left + 26, top + L_PAD + (lp - L_SIZE) / 2.0, w - 52, L_SIZE)]
+    if k == "note":
+        lp = line_px(N_SIZE, N_LH)
+        return [(left + 56, top + PAD + (lp - N_SIZE) / 2.0, w - 56 - PAD, _note_lines(it["text"], iw) * lp - (lp - N_SIZE))]
+    pw, ph = _print_size(it, iw)
+    out = [(left, top + ph + 2 * BORDER + 10, E.text_width(it["credit"], C_SIZE, "display500"), C_SIZE * 1.3)]
+    if it.get("label"):
+        lp = line_px(L_SIZE, 1.2)
+        out.append((left - 14 + 26, top + ph + 2 * BORDER - lp - L_PAD - 10 + (lp - L_SIZE) / 2.0, E.text_width(it["label"], L_SIZE, "display700"), L_SIZE))
+    return out
+
+
 def _length(points):
     return sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(points, points[1:]))
 
@@ -199,7 +241,7 @@ def render(scene, ctx, box):
         if it["kind"] == "print":
             page, w, h = ctx.image(it["src"])
             it["_page"], it["_size"] = page, (w, h)
-    js = [ON_TWOS]
+    js = []
     lift = lambda a: "3px 6px 10px %s" % E.rgba(ink, a)      # a weak shadow in the paper's own ink: things lie flat on the desk
     html, marks_svg, rects, times = [], [], [], []
     y = 10
@@ -264,13 +306,26 @@ def render(scene, ctx, box):
                   "immediateRender: false }, %.3f);" % (sid, i, round(tilt + 10, 1), tilt, SLIDE, int(round(SLIDE * TWOS)), t))
         y += h + GAP
     H = height(scene, Wd)
+    centre = lambda i: (rects[i][0] + rects[i][2] / 2.0, rects[i][1] + rects[i][3] / 2.0)
+    cards = [{"boxes": _word_boxes(it, rects[i], iw), "centre": centre(i), "tilt": rects[i][4]} for i, it in enumerate(items)]
+
+    def clear(pts, what):
+        hit = _crosses(pts, cards)
+        if hit is not None:
+            ctx.fail("%s would cross the words of item %d: shorten that item's text, or mark another item" % (what, hit))
     if scene.get("strings", True):
         for i in range(1, len(items)):
             (l0, y0, w0, h0, _), (l1, y1, w1, h1, _) = rects[i - 1], rects[i]
-            a, b = (l0 + w0 * 0.7, y0 + h0 - 4), (l1 + w1 * 0.3, y1 + 4)     # pinned at the paper's edge, clear of its words
+            # pinned at the paper's edge, clear of its words, each end on its card as tilted
+            foot = (l0 + w0 * 0.7, y0 + h0 - 4)
+            if items[i - 1]["kind"] == "print":       # a print's box ends under its credit: pin the photo's own edge, right of it
+                foot = (l0 + w0 * 0.88, y0 + _print_size(items[i - 1], iw)[1] + 2 * BORDER - 4)
+            head = (l1 + w1 * (0.7 if items[i - 1]["kind"] == "print" else 0.3), y1 + 4)   # after a print, stay right of its credit
+            a, b = _rot(foot, centre(i - 1), rects[i - 1][4]), _rot(head, centre(i), rects[i][4])
             ctl = ((a[0] + b[0]) / 2 + 70, (a[1] + b[1]) / 2 + 20)
             pts = [((1 - u) ** 2 * a[0] + 2 * (1 - u) * u * ctl[0] + u * u * b[0], (1 - u) ** 2 * a[1] + 2 * (1 - u) * u * ctl[1] + u * u * b[1])
                    for u in (k / 20.0 for k in range(21))]
+            clear(pts, "the string to item %d" % i)
             L = _length(pts)
             marks_svg.append('<path class="cl-string" id="%s-s%d" d="%s" fill="none" stroke="%s" stroke-width="4" stroke-linecap="round" '
                              'stroke-dasharray="%.1f" stroke-dashoffset="%.1f"/>' % (sid, i, _hand(pts, 50 + i, 0.6), red, L, L))
@@ -300,14 +355,16 @@ def render(scene, ctx, box):
             if it["kind"] == "note":
                 tx, tw = left + 56, min(w - 56 - PAD, E.text_width(it["text"], N_SIZE, "serif400i"))
                 ty, th = top + PAD, _note_lines(it["text"], iw) * line_px(N_SIZE, N_LH)
-            pts = [(tx + tw * u / 12.0, ty + th + 4 + 3 * math.sin(u * 1.3)) for u in range(13)]
+            pts = [(tx + tw * u / 12.0, ty + th - 2 + 2 * math.sin(u * 1.3)) for u in range(13)]     # just under the words
         else:
             cx, cy, rx, ry = tx + tw / 2.0, ty + th / 2.0, tw / 2.0 + 30, th / 2.0 + 24
             pts = [(cx + rx * math.cos(-2.6 + 2 * math.pi * 1.08 * u / 44.0), cy + ry * math.sin(-2.6 + 2 * math.pi * 1.08 * u / 44.0)) for u in range(45)]
+        pts = [_rot(p_, centre(m["item"]), tilt) for p_ in pts]          # the pen follows the card's tilt
+        clear(pts, "mark %d (%s)" % (mi, m["kind"]))
         L = _length(pts)
         dur = 0.5 if m["kind"] == "underline" else 0.65
         marks_svg.append('<path class="cl-mark" id="%s-m%d" d="%s" fill="none" stroke="%s" stroke-width="6" stroke-linecap="round" '
-                         'stroke-linejoin="round" stroke-dasharray="%.1f" stroke-dashoffset="%.1f"/>' % (sid, mi, _hand(pts, 70 + mi), red, L + 20, L + 20))
+                         'stroke-linejoin="round" stroke-dasharray="%.1f" stroke-dashoffset="%.1f"/>' % (sid, mi, _hand(pts, 70 + mi, 1.5), red, L + 20, L + 20))
         js.append(_draw("#%s-m%d" % (sid, mi), L + 20, dur, t))
     out = ('<div class="cl" id="%s-cl" style="height:%dpx">%s<svg class="cl-marks" width="%d" height="%d">%s</svg></div>'
            % (sid, H, "".join(html), Wd, H, "".join(marks_svg)))

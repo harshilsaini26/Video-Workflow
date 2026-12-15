@@ -41,12 +41,7 @@ STAGGER = (0, .14, .06, .18, .1)               # of the cover time: no two bands
 CLOSE = E.CLOSE
 LEAK, LEAK_W = 0.9, 1100       # the streak's sweep (s, centred on the cut) and its width (px)
 DIVE_IN, DIVE_OUT, DIVE_FROM, DIVE_R0 = 0.45, 0.6, 1.6, 24   # the crossing in and out (s), the next scene's start scale, the disc's start
-ZOOM_JS = ("window.zoomIn = function (Z) { return function (t) { var e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; "
-           "return (Math.pow(Z, e) - 1) / (Z - 1); }; }; "
-           "window.zoomOut = function (Z) { return function (t) { var e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; "
-           "return (Z - Math.pow(Z, 1 - e)) / (Z - 1); }; };")
-"""Log zoom eases (CAM.zlerp): a tween from 1 to Z (or Z to 1) on zoomIn(Z) (zoomOut(Z)) grows (shrinks) by the same factor
-every frame, on a cubic in-out, so a crossing of scales reads as one steady flight, never slow then sudden."""
+ZOOM_JS = E.ZOOM_JS            # the log zoom eases (explainer_lib): the dive and the orbit share them
 
 
 def pick(index, prev_bg, bg, explicit, look=None):

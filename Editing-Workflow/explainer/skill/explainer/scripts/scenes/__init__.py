@@ -10,6 +10,9 @@ Each module has
   BAKED                         optional, True when its sizes depend on the width it is given (measured at that width)
   travels(scene)                optional, True when its camera moves to each new item (E4 lets it hold longer)
   SHRINK_WIDTH                  optional, True when its width is geometry, not a word (the composer may shrink it to fit)
+  PAGE_JS                       optional, page-level helpers its timeline lines call (an ease, a plotter): the composer
+                                writes each once, ahead of every timeline line, for the scene and for a stage holding it
+  BEATS                         optional, True when its picture changes on each item: gate E5 looks before every beat
   validate(scene) -> [str]      data-shape errors
   ASPECT                        optional, a drawing's height over its width: height() and min_width() (600) by default
   height(scene, width) -> int   the box height at that width, from the module's own CSS constants
