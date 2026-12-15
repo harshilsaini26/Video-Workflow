@@ -49,6 +49,20 @@ class Sound(unittest.TestCase):
         quiet = [t / 4.0 for t in range(int(D * 4) - 1) if rms_db(bed, t / 4.0, t / 4.0 + 0.25) < -50]
         self.assertEqual(quiet, [], "silent stretches in the bed")
 
+    def test_the_bed_is_cut_to_the_reel_and_a_short_mix_fails(self):
+        # the mix is rendered past the end and cut exactly, so no FFmpeg version's way of ending a mix can shorten it
+        # (FFmpeg 8 ended it 0.3 to 0.5 s early); one that still comes out short is an error, never a silent tail
+        import tempfile, sound
+        d = tempfile.mkdtemp()
+        self.addCleanup(__import__("shutil").rmtree, d, True)
+        p = os.path.join(d, "b.wav")
+        sound._write(p, [100] * int(48000 * 2.0))
+        sound.cut_to(p, 1.5)
+        with wave.open(p) as w:
+            self.assertEqual(w.getnframes(), 72000)
+        with self.assertRaisesRegex(RuntimeError, "shorter than the reel's 3.00 s"):
+            sound.cut_to(p, 3.0)
+
     def test_music_ducks_under_the_voice(self):
         r, out, _ = self.build(BOARD, voice=lambda p, s: tone_wav(p, s, 2.0, 4.0))
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)

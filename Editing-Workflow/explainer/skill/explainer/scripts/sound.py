@@ -128,6 +128,22 @@ def _sfx_track(evs, duration, folder):
     return path
 
 
+OVER = 1.0      # the mix is rendered this much past the reel's end: FFmpeg 8 ended it up to 0.5 s early
+
+
+def cut_to(path, duration):
+    """Cut a 16-bit WAV to exactly `duration` seconds; fail if it came out shorter (a mix that ended early)."""
+    with wave.open(path) as w:
+        params, n = w.getparams(), int(round(duration * w.getframerate()))
+        if w.getnframes() < n:
+            raise RuntimeError("%s is %.2f s, shorter than the reel's %.2f s: the mix ended early"
+                               % (path, w.getnframes() / float(w.getframerate()), duration))
+        frames = w.readframes(n)
+    with wave.open(path, "wb") as w:
+        w.setparams(params)
+        w.writeframes(frames)
+
+
 def mix_bed(voice, music, evs, duration, out, music_db=-22, stems=None):
     """Write the bed to `out` (48 kHz stereo, `duration` long): `music` (a file, or None) looped, faded in and out and
     ducked under `voice` (a file, or None), with the sound effects `evs` on top. Returns `out`. With `stems` (a
@@ -143,12 +159,12 @@ def mix_bed(voice, music, evs, duration, out, music_db=-22, stems=None):
             if stems:
                 _write(os.path.join(stems, "music.wav"), [0] * int(round(duration * RATE)))
             return out
-        D = "%.3f" % duration
+        D = "%.3f" % (duration + OVER)     # a second past the end, cut to the exact length below (cut_to)
         fmt = "aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo"
         # every input is exactly `duration` long (padded, then trimmed): the mix never ends with the shortest input, which
         # FFmpeg 8's sidechaincompress did with the voice (the bed stopped at the voice's end, the tail silent)
         fit = "apad=whole_dur=%s,atrim=0:%s,asetpts=N/SR/TB" % (D, D)
-        graph = ["[0:a]%s,%s,afade=t=in:d=0.3,afade=t=out:st=%.3f:d=1.5,volume=%sdB[m]"
+        graph = ["[0:a]%s,%s,afade=t=in:d=0.3,afade=t=out:st=%.3f:d=1.5,volume=%sdB[m]"   # the fade ends on the reel's end, not the overrun
                  % (fmt, fit, max(0.0, duration - 1.5), music_db)]
         cmd = ["ffmpeg", "-v", "error", "-y", "-stream_loop", "-1", "-i", music, "-i", sfx]
         if voice:
@@ -167,6 +183,8 @@ def mix_bed(voice, music, evs, duration, out, music_db=-22, stems=None):
         if stems:
             cmd += ["-map", "[%s2]" % last[:-1], "-t", D, "-ar", "48000", "-ac", "2", "-c:a", "pcm_s16le", os.path.join(stems, "music.wav")]
         subprocess.run(cmd, check=True, capture_output=True)
+        for path in [out] + ([os.path.join(stems, "music.wav")] if stems else []):
+            cut_to(path, duration)
         return out
     finally:
         shutil.rmtree(folder, True)
