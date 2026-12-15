@@ -52,7 +52,7 @@ explainer/
 │       ├── explainer_lib.py        shared: word anchors, the scene area, the looks, text measured with real glyph widths
 │       ├── scenes/                 one module per scene: 63 library scenes, the custom scene and the stage, found without a list
 │       ├── dev/                    calibration tools (glyph widths, scene heights in Chromium) and the scene cases
-│       └── tests/                  600 tests (python3 -m unittest discover -s tests -t .)
+│       └── tests/                  635 tests (python3 -m unittest discover -s tests -t .)
 └── agents/                         → install to .claude/agents/
     explainer-writer.md · explainer-voice.md · explainer-director.md · explainer-animator.md
 ```
@@ -61,12 +61,11 @@ explainer/
 
 ## 1. What makes an explainer different
 
-> **The end of every run is a project you edit, not a finished video.** After you approve the stills, the team hands
-> you an editor project: open `edit/<project>.fcproj` in [filmcraft](https://github.com/storytold/filmcraft) (free,
-> open source; or import the `.xml` into filmcraft, Premiere Pro or DaVinci Resolve). Every scene is its own
-> transparent clip on its own track, the voice, music and sound effects are on theirs, captions come as an editable
-> `.srt`, and markers show the hook and each scene's word and source. You trim, re-time, mix and export. A finished
-> render is still there when you want one: just ask (`python3 Editing-Workflow/wf.py render videos/<project> --profile explainer`).
+> **The end of every run is a project you edit, not a finished video:** `edit/<project>.fcproj` for
+> [filmcraft](https://github.com/storytold/filmcraft) (or the `.xml` for Premiere Pro or DaVinci Resolve), every scene its
+> own transparent clip, the voice, music and sound effects on their tracks. A finished render is opt-in
+> (`python3 Editing-Workflow/wf.py render videos/<project> --profile explainer`). What is on each track:
+> [the repository README § 1](../../README.md#1-how-it-works).
 
 There is no face, no footage and no take to choose, so the voice and the picture are both made, and both are checked
 before you see them.
@@ -308,7 +307,7 @@ generated pad (or your track), ducked, a whoosh per moving transition, a pop as 
 | end to end | script-check → fake voice → alignment → compose → beat-check → `hyperframes check` → a 60 fps render → `verify-render.py --res 1080x1920` | `test_end_to_end.py` (needs FFmpeg, the kit, HyperFrames and a local GSAP), plus one with real Kokoro and Parakeet |
 
 **How it was verified** (2026-10-14 to 2026-10-24, on Linux with HyperFrames 0.8.157 to 0.8.171, and Chromium):
-- the whole suite: **600 tests, all passing**, 3 skipped where Kokoro or a long render is not available;
+- the whole suite: **635 tests, all passing**, 3 skipped where Kokoro or a long render is not available (`wf.py test` names each);
 - every scene type, at three lengths of text, passes E5 in Chromium (`test_every_scene_case_is_clean`);
 - a full backprop reel in the dark look (the network, the outputs, the loss curves, the surface and the formula on
   one stage, captions off, a rewind close) was composed, checked, rendered and put side by side with the reference

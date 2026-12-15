@@ -3,12 +3,15 @@
 `render --format mov`) for the editor hand-off. These are short pieces of the reel, never the reel itself.
 
   python3 render-layers.py --public videos/<p>/public --out videos/<p>/layers [--only l0,l3] [--workers 2]
-      [--hf "npx --yes hyperframes@0.8.171"]      # default: $HYPERFRAMES_CMD, else "npx --no-install hyperframes"
+      [--hf "npx --yes hyperframes@0.8.171"]      # default: $HYPERFRAMES_CMD, else the kit's pinned version (handoff_lib.hf_cmd)
 
 Writes <out>/<name>.mov per transparent layer and checks it has an alpha channel (pix_fmt yuva*), and <out>/ground.mp4
 for the opaque ground (H.264, CRF 18); a layer that fails is named and the script exits 1 after trying the rest.
 """
 import argparse, json, os, re, shlex, subprocess, sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import handoff_lib as H
 
 
 def pix_fmt(path):
@@ -23,7 +26,7 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--only", default="")
     ap.add_argument("--workers", default="2")
-    ap.add_argument("--hf", default=os.environ.get("HYPERFRAMES_CMD") or "npx --no-install hyperframes")
+    ap.add_argument("--hf", default=H.hf_cmd())
     a = ap.parse_args()
     lj = os.path.join(a.public, "layers.json")
     if not os.path.isfile(lj):

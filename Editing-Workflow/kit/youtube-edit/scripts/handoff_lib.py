@@ -10,6 +10,15 @@ class HandoffError(Exception):
     pass
 
 
+HYPERFRAMES = "0.8.171"     # the one HyperFrames version every render here runs (the scenes and gates are verified on it)
+
+
+def hf_cmd():
+    """The HyperFrames command: $HYPERFRAMES_CMD when set (a local install, another version), else the pinned version
+    through npx. A bare `npx hyperframes` takes whatever is newest, and stops where another version is the one cached."""
+    return os.environ.get("HYPERFRAMES_CMD") or "npx --yes hyperframes@%s" % HYPERFRAMES
+
+
 def load(path, default=None):
     if not os.path.isfile(path):
         return default

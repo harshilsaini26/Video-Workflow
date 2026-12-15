@@ -55,13 +55,10 @@ profiles change.
 
 ## 1. The workflow at a glance
 
-> **The end of every run is a project you edit, not a finished video.** After you approve the stills, the team hands
-> you an editor project: open `<project>.fcproj` in [filmcraft](https://github.com/storytold/filmcraft) (free, open
-> source; or import the `.xml` into filmcraft, Premiere Pro or DaVinci Resolve). Your own camera files are cut by word
-> on the first track (never re-encoded), every card or scene is its own transparent clip on its own track, the voice,
-> music and sound effects are on theirs, captions come as an editable `.srt`, and markers show the hook, the chapters,
-> each scene's word and source, and every note. You trim, re-time, mix and export. A finished render is still there
-> when you want one: just ask (`python3 Editing-Workflow/wf.py render ...`).
+> **The end of every run is a project you edit, not a finished video:** an editor project for
+> [filmcraft](https://github.com/storytold/filmcraft) (or Premiere Pro, or DaVinci Resolve) with every layer on its own
+> track, which you trim, mix and export. A finished render is opt-in (`python3 Editing-Workflow/wf.py render ...`).
+> What is on each track: [the repository README § 1](../README.md#1-how-it-works) and section 4 below.
 
 You do five things: answer **the brief**, **record**, approve **Checkpoint A** (the cut and the story), approve
 **Checkpoint B** (the stills), and **finish the edit** (with notes for a version 2 if you want one). Everything else is
@@ -728,8 +725,9 @@ cutaway). **The team never uploads or publishes.**
 
 ### Stage R. Render, verify and assemble (only when you ask)
 
-When you want a finished file instead of (or as well as) the edit project: *"render it"*, or
-`python3 Editing-Workflow/wf.py render videos/<project> --profile longform`.
+When you want a finished file instead of (or as well as) the edit project, say *"render it"*. Long-form renders per
+section through its Renderer agent; a reel or an explainer can also be rendered with
+`python3 Editing-Workflow/wf.py render videos/<project> --profile reels` (or `explainer`).
 
 **R1. Render (Renderer)**, per approved section:
 
@@ -1267,8 +1265,12 @@ The step-by-step install is in the [repository README § 4](../README.md#4-setup
 |---|---|
 | kit (`youtube-edit/scripts`) | 114, OK |
 | Reels (`reels/scripts`) | 79, OK (1 skips without OpenCV) |
-| Explainer (`explainer/scripts`) | 600, OK (a few skip without Kokoro, Chrome or the vendor folder) |
-| This folder (`Editing-Workflow/tests`) | the docs and `wf.py` agree with the code |
+| Explainer (`explainer/scripts`) | 635, OK (a few skip without Kokoro, Chrome or the vendor folder) |
+| This folder (`Editing-Workflow/tests`) | 21, OK: the docs and `wf.py` agree with the code |
+
+`python3 Editing-Workflow/wf.py test` runs all four, four test files at a time, and lists every check it could not run
+(a browser, the vendor folder, Kokoro): an OK with the browser checks skipped has not checked the layout. CI
+(`.github/workflows/tests.yml`) runs it on every push with Chromium and the vendor folder (`dev/vendor.sh`).
 
 **`wf.py`** wraps all of it in one command for every profile. It only calls what already exists, and `--dry-run`
 prints what it would run.
@@ -1276,7 +1278,7 @@ prints what it would run.
 ```bash
 python3 Editing-Workflow/wf.py install reels                                  # the copy steps (kit, longform, reels, explainer)
 python3 Editing-Workflow/wf.py doctor                                         # what is installed, and what is missing
-python3 Editing-Workflow/wf.py test                                           # every suite
+python3 Editing-Workflow/wf.py test                                           # every suite; names any check it skipped (--strict fails on one)
 python3 Editing-Workflow/wf.py gates videos/my-reel --profile reels --stage H1     # the gates of one stage
 python3 Editing-Workflow/wf.py handoff videos/my-reel --profile reels         # build the editor project again
 python3 Editing-Workflow/wf.py render videos/my-reel --profile reels          # opt-in: a finished file

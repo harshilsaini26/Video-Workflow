@@ -34,13 +34,11 @@ hand-off (section 2).
 
 ## 1. What makes long-form different
 
-> **The end of every run is a project you edit, not a finished video.** After you approve the stills, the team hands
-> you an editor project: open `edit/<project>.fcproj` in [filmcraft](https://github.com/storytold/filmcraft) (free,
-> open source; or import the `.xml` into filmcraft, Premiere Pro or DaVinci Resolve). Every section sits end to end on
-> one sequence: your own camera files cut by word on V1 (never re-encoded), B-roll on V2, every card its own
-> transparent clip on V3, styled captions on V4 (off), your voice, the music and the sound effects on A1 to A3, a
-> chapter marker at each section and a marker for every note. You trim, re-time, mix and export. A finished render is
-> still there when you want one: just ask (`python3 Editing-Workflow/wf.py render videos/<project> --profile longform`).
+> **The end of every run is a project you edit, not a finished video:** `edit/<project>.fcproj` for
+> [filmcraft](https://github.com/storytold/filmcraft) (or the `.xml` for Premiere Pro or DaVinci Resolve), every section end
+> to end on one sequence with a chapter marker at each (`python3 Editing-Workflow/wf.py handoff videos/<project>
+> --profile longform` builds it again). A finished 4K master is opt-in: ask the Producer, who renders each section
+> through its Renderer agent. What is on each track: [the repository README § 1](../../README.md#1-how-it-works).
 
 The kit edits hooks and sections well. A long video adds problems a hook doesn't have, and this team is built around
 them:
